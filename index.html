@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprint Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#1b2433;--mute:#667085;--line:#d9dfe8;--acc:#2f5bea;--acc-ink:#fff;--ok:#1f9d6b;--warn:#d98a0b;--bad:#d1364a;--track:#e4e8ef;--r:10px}
+@media(prefers-color-scheme:dark){:root{--bg:#141922;--panel:#1c2330;--ink:#e8ecf3;--mute:#93a0b5;--line:#2c3547;--acc:#6f8cff;--acc-ink:#101624;--ok:#3cc08c;--warn:#f0aa3a;--bad:#ff6b7f;--track:#2a3345}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:16px 16px 64px}
+header.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+h1{font-size:20px;margin:0 auto 0 0;font-weight:600}
+h2{font-size:16px;margin:0;font-weight:600}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button.ghost{border-color:transparent;background:transparent;color:var(--mute);padding:6px 9px;min-height:34px}
+button.ghost:hover{color:var(--bad);border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+textarea{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:84px;resize:vertical}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 140px}
+.row>button{flex:0 0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stat b{display:block;font-size:22px;font-weight:600}
+.stat span{color:var(--mute);font-size:13px}
+.bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .35s ease}
+.bar.warn i{background:var(--warn)}.bar.bad i{background:var(--bad)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.muted{color:var(--mute);font-size:13px}
+.empty{color:var(--mute);padding:6px 0}
+details.dev{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);margin-bottom:10px}
+details.dev>summary{list-style:none;cursor:pointer;padding:14px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+details.dev>summary::-webkit-details-marker{display:none}
+.dev-name{font-weight:600;display:flex;align-items:center;gap:8px}
+.dev-name:before{content:"";width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s}
+details[open] .dev-name:before{transform:rotate(45deg)}
+.dev-hours{text-align:right;font-size:13px;color:var(--mute)}
+.dev-hours b{color:var(--ink);font-size:15px}
+.dev-hours.bad b{color:var(--bad)}
+details.dev .bar{grid-column:1/-1}
+.dev-body{border-top:1px solid var(--line);padding:6px 14px 12px}
+.task{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+.key{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--acc);text-decoration:none;white-space:nowrap}
+.key:hover{text-decoration:underline}
+.ttl{min-width:0;overflow-wrap:anywhere}
+.th{font-weight:600;white-space:nowrap}
+.dev-tools{display:flex;gap:4px;justify-content:flex-end;padding-top:6px}
+.draft{display:grid;grid-template-columns:1fr 170px 90px auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.draft .meta{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--track);color:var(--mute)}
+.tag.dup{background:var(--warn);color:#1b1400}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(10,14,22,.5)}
+dialog form{display:grid;gap:12px}
+dialog .actions{display:flex;gap:8px;justify-content:flex-end}
+#status{font-size:12px;color:var(--mute)}#status.err{color:var(--bad)}
+@media(max-width:600px){
+ .task{grid-template-columns:1fr auto}.task .key{grid-column:1}.task .th{grid-column:2;grid-row:1}.task .ttl{grid-column:1/-1}.task .tools{grid-column:1/-1;justify-self:end}
+ .draft{grid-template-columns:1fr 90px}.draft select{grid-column:1/-1}.draft input.t{grid-column:1/-1}
+ .stat b{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Sprint Planner</h1>
+    <span id="status"></span>
+    <select id="sprintSel" aria-label="Sprint" style="flex:0 1 220px"></select>
+    <button id="newSprint" class="primary">Nova sprint</button>
+  </header>
+
+  <main id="app"></main>
+</div>
+
+<dialog id="dlgSprint">
+  <form method="dialog" id="fSprint">
+    <h2>Nova sprint</h2>
+    <div><label for="sName">Nome da sprint</label><input id="sName" required placeholder="Sprint 42"></div>
+    <div class="row">
+      <div><label for="sStart">Início</label><input id="sStart" type="date" required></div>
+      <div><label for="sEnd">Fim</label><input id="sEnd" type="date" required></div>
+    </div>
+    <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary">Criar sprint</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDev">
+  <form method="dialog" id="fDev">
+    <h2>Adicionar dev</h2>
+    <div><label for="dName">Nome</label><input id="dName" required></div>
+    <div><label for="dHours">Horas na sprint</label><input id="dHours" type="number" min="0" step="0.5" required></div>
+    <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary">Adicionar dev</button></div>
+  </form>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=n=>(Math.round(n*100)/100).toString().replace('.',',');
+const fdate=d=>d?d.split('-').reverse().join('/'):'';
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:'';
+
+let sprints=[],cur=localStorage.getItem('sp-cur')||'',drafts=[],openDevs=new Set(),saving=false;
+const cs=()=>sprints.find(s=>s.id===cur);
+
+/* ---------- API ---------- */
+async function api(method,body,q=''){
+  const r=await fetch('/api/state'+q,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||('Erro '+r.status));
+  return j;
+}
+function status(t,err){const s=$('#status');s.textContent=t;s.className=err?'err':''}
+async function load(silent){
+  try{
+    const d=await api('GET');sprints=d.sprints||[];
+    if(!cs())cur=sprints[0]?.id||'';
+    if(!silent)status('');
+    renderAll();
+  }catch(e){status('Sem conexão com o servidor: '+e.message,true)}
+}
+async function save(){
+  const sp=cs();if(!sp)return;
+  saving=true;status('Salvando…');
+  try{const d=await api('PUT',{sprint:sp});sprints=d.sprints;status('Salvo');setTimeout(()=>status(''),1500)}
+  catch(e){status('Erro ao salvar: '+e.message,true)}
+  finally{saving=false;renderAll()}
+}
+
+/* ---------- Cálculos ---------- */
+const used=(sp,devId)=>sp.tasks.filter(t=>t.devId===devId).reduce((a,t)=>a+t.hours,0);
+
+/* ---------- Parse de links do Jira ---------- */
+function parseLinks(text){
+  return text.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const url=(l.match(/https?:\/\/[^\s)\]]+/)||[''])[0];
+    const m=l.match(/^\[(.*)\]\(\s*https?:[^)]*\)$/);
+    let label=(m?m[1]:l.replace(url,'')).trim();
+    const k=label.match(/[A-Z][A-Z0-9]+-\d+/)||url.match(/[A-Z][A-Z0-9]+-\d+/);
+    label=label.replace(/^\[?\s*[A-Z][A-Z0-9]+-\d+\s*\]?\s*[-:–]?\s*/,'').replace(/\s*[-–]\s*Jira\s*$/i,'').trim();
+    return{id:uid(),key:k?k[0]:'',title:label,url,devId:'',hours:''};
+  });
+}
+
+/* ---------- Render ---------- */
+function renderSelect(){
+  const sel=$('#sprintSel');
+  sel.innerHTML=sprints.length?sprints.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.name)}</option>`).join(''):'<option>Sem sprints</option>';
+  sel.disabled=!sprints.length;
+}
+function renderAll(){renderSelect();renderApp()}
+
+function renderApp(){
+  const sp=cs(),app=$('#app');
+  if(!sp){app.innerHTML='<div class="panel"><h2>Comece criando uma sprint</h2><p class="empty">Informe nome, data de início e fim. Depois adicione os devs e as horas de cada um.</p></div>';return}
+  const total=sp.devs.reduce((a,d)=>a+d.hours,0),usedAll=sp.tasks.reduce((a,t)=>a+t.hours,0);
+  const prevLinks=$('#links')?$('#links').value:'';
+  app.innerHTML=`
+  <section class="panel">
+    <div class="sec-head"><div><h2>${esc(sp.name)}</h2><span class="muted">${fdate(sp.start)} a ${fdate(sp.end)}</span></div>
+      <button class="ghost" data-act="delSprint" title="Excluir sprint">Excluir sprint</button></div>
+    <div class="bar ${usedAll>total?'bad':''}"><i style="width:${total?Math.min(100,usedAll/total*100):0}%"></i></div>
+    <div class="stats">
+      <div class="stat"><b>${fmt(total)}h</b><span>Total da sprint</span></div>
+      <div class="stat"><b>${fmt(usedAll)}h</b><span>Atribuídas</span></div>
+      <div class="stat"><b>${fmt(total-usedAll)}h</b><span>Restantes</span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-head"><h2>Adicionar tasks</h2></div>
+    <label for="links">Cole um ou mais links do Jira (um por linha)</label>
+    <textarea id="links" placeholder="[[PGDC-12649] Título da task - Jira](https://edp.atlassian.net/jira/browse/PGDC-12649)"></textarea>
+    <div style="margin-top:10px"><button class="primary" data-act="readLinks">Ler links</button></div>
+    <div id="draftBox"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Devs</h2><button data-act="addDev">Adicionar dev</button></div>
+    ${sp.devs.length?sp.devs.map(d=>devHtml(sp,d)).join(''):'<p class="empty">Nenhum dev nesta sprint. Adicione o primeiro para poder atribuir tasks.</p>'}
+  </section>`;
+  if(prevLinks)$('#links').value=prevLinks;
+  renderDrafts();
+}
+
+function devHtml(sp,d){
+  const u=used(sp,d.id),left=d.hours-u,pct=d.hours?u/d.hours*100:(u?100:0);
+  const cls=u>d.hours?'bad':pct>=85?'warn':'';
+  const tasks=sp.tasks.filter(t=>t.devId===d.id);
+  return `<details class="dev" data-id="${esc(d.id)}"${openDevs.has(d.id)?' open':''}>
+    <summary><span class="dev-name">${esc(d.name)} <span class="tag">${tasks.length} task${tasks.length===1?'':'s'}</span></span>
+      <span class="dev-hours ${left<0?'bad':''}"><b>${fmt(left)}h</b> restantes de ${fmt(d.hours)}h</span>
+      <div class="bar ${cls}"><i style="width:${Math.min(100,pct)}%"></i></div></summary>
+    <div class="dev-body">
+      ${tasks.length?tasks.map(t=>`<div class="task">
+        ${safeUrl(t.url)?`<a class="key" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.key||'link')}</a>`:`<span class="key">${esc(t.key||'—')}</span>`}
+        <span class="th">${fmt(t.hours)}h</span>
+        <span class="ttl">${esc(t.title)}</span>
+        <span class="tools"><button class="ghost" data-act="editTask" data-id="${esc(t.id)}">Editar</button><button class="ghost" data-act="delTask" data-id="${esc(t.id)}">Remover</button></span>
+      </div>`).join(''):'<p class="empty">Nenhuma task atribuída.</p>'}
+      <div class="dev-tools"><button class="ghost" data-act="editDev" data-id="${esc(d.id)}">Editar dev</button><button class="ghost" data-act="delDev" data-id="${esc(d.id)}">Remover dev</button></div>
+    </div></details>`;
+}
+
+function renderDrafts(){
+  const sp=cs(),box=$('#draftBox');if(!box||!sp)return;
+  if(!drafts.length){box.innerHTML='';return}
+  const opts='<option value="">Escolher dev…</option>'+sp.devs.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} (${fmt(d.hours-used(sp,d.id))}h livres)</option>`).join('');
+  box.innerHTML=drafts.map(x=>{
+    const dup=x.key&&sp.tasks.some(t=>t.key===x.key);
+    return `<div class="draft" data-id="${x.id}">
+      <div class="meta"><span class="key">${esc(x.key||'sem número')}</span>${dup?'<span class="tag dup">já atribuída nesta sprint</span>':''}</div>
+      <input class="t" data-f="title" value="${esc(x.title)}" placeholder="Título da task" aria-label="Título">
+      <select data-f="devId" aria-label="Dev responsável">${opts}</select>
+      <input data-f="hours" type="number" min="0" step="0.5" inputmode="decimal" placeholder="Horas" value="${esc(x.hours)}" aria-label="Horas estimadas">
+      <button class="ghost" data-act="rmDraft" aria-label="Descartar">✕</button>
+    </div>`}).join('')+
+    `<div style="margin-top:12px"><button class="primary" data-act="assign">Atribuir ${drafts.length} task${drafts.length>1?'s':''}</button></div>`;
+  box.querySelectorAll('.draft').forEach(el=>{const x=drafts.find(d=>d.id===el.dataset.id);el.querySelector('select').value=x.devId});
+}
+
+/* ---------- Ações ---------- */
+document.addEventListener('click',e=>{
+  if(e.target.matches('[data-close]')){e.target.closest('dialog').close();return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const sp=cs(),id=b.dataset.id,act=b.dataset.act;
+  if(act==='readLinks'){
+    const v=$('#links').value.trim();if(!v)return;
+    drafts=drafts.concat(parseLinks(v));$('#links').value='';renderDrafts();
+  }
+  else if(act==='rmDraft'){drafts=drafts.filter(d=>d.id!==b.closest('.draft').dataset.id);renderDrafts()}
+  else if(act==='assign'){
+    const bad=drafts.find(d=>!d.devId||!(parseFloat(d.hours)>0)||!d.title.trim());
+    if(bad){alert('Preencha título, dev e horas (maior que zero) em todas as tasks.');return}
+    const over=[];const add={};
+    drafts.forEach(d=>add[d.devId]=(add[d.devId]||0)+parseFloat(d.hours));
+    sp.devs.forEach(dv=>{if(add[dv.id]&&used(sp,dv.id)+add[dv.id]>dv.hours)over.push(dv.name)});
+    if(over.length&&!confirm('Estas horas ultrapassam o limite de: '+over.join(', ')+'. Atribuir mesmo assim?'))return;
+    drafts.forEach(d=>sp.tasks.push({id:uid(),key:d.key,title:d.title.trim(),url:d.url,devId:d.devId,hours:parseFloat(d.hours)}));
+    Object.keys(add).forEach(k=>openDevs.add(k));
+    drafts=[];save();
+  }
+  else if(act==='addDev'){$('#fDev').reset();$('#dlgDev').showModal()}
+  else if(act==='editDev'){
+    const d=sp.devs.find(x=>x.id===id);
+    const n=prompt('Nome do dev',d.name);if(n===null)return;
+    const h=parseFloat(String(prompt('Horas na sprint',d.hours)).replace(',','.'));
+    if(n.trim())d.name=n.trim();if(h>=0)d.hours=h;save();
+  }
+  else if(act==='delDev'){
+    if(!confirm('Remover este dev e as tasks atribuídas a ele?'))return;
+    sp.devs=sp.devs.filter(x=>x.id!==id);sp.tasks=sp.tasks.filter(t=>t.devId!==id);save();
+  }
+  else if(act==='editTask'){
+    const t=sp.tasks.find(x=>x.id===id);
+    const h=parseFloat(String(prompt('Horas estimadas',t.hours)).replace(',','.'));
+    if(h>=0){t.hours=h;save()}
+  }
+  else if(act==='delTask'){sp.tasks=sp.tasks.filter(t=>t.id!==id);save()}
+  else if(act==='delSprint'){
+    if(!confirm(`Excluir a sprint "${sp.name}" e todos os dados dela? Isso vale para todos os devs.`))return;
+    saving=true;api('DELETE',null,'?id='+encodeURIComponent(sp.id)).then(d=>{sprints=d.sprints;cur=sprints[0]?.id||'';localStorage.setItem('sp-cur',cur)}).catch(er=>status(er.message,true)).finally(()=>{saving=false;renderAll()});
+  }
+});
+
+document.addEventListener('input',e=>{
+  const el=e.target,row=el.closest('.draft');if(!row||!el.dataset.f)return;
+  drafts.find(d=>d.id===row.dataset.id)[el.dataset.f]=el.value;
+});
+document.addEventListener('change',e=>{if(e.target.closest('.draft')&&e.target.dataset.f==='devId')e.target.closest('.draft').querySelector('select').blur()});
+document.addEventListener('toggle',e=>{
+  const d=e.target;if(!d.classList?.contains('dev'))return;
+  d.open?openDevs.add(d.dataset.id):openDevs.delete(d.dataset.id);
+},true);
+
+$('#sprintSel').onchange=e=>{cur=e.target.value;localStorage.setItem('sp-cur',cur);drafts=[];renderAll()};
+$('#newSprint').onclick=()=>{$('#fSprint').reset();$('#dlgSprint').showModal()};
+$('#fSprint').onsubmit=e=>{
+  e.preventDefault();
+  const s={id:uid(),name:$('#sName').value.trim(),start:$('#sStart').value,end:$('#sEnd').value,devs:[],tasks:[]};
+  if(s.end<s.start){alert('A data de fim deve ser após o início.');return}
+  sprints.push(s);cur=s.id;localStorage.setItem('sp-cur',cur);drafts=[];$('#dlgSprint').close();save();
+};
+$('#fDev').onsubmit=e=>{
+  e.preventDefault();
+  const sp=cs();if(!sp)return;
+  sp.devs.push({id:uid(),name:$('#dName').value.trim(),hours:parseFloat($('#dHours').value)});
+  $('#dlgDev').close();save();
+};
+
+load();
+setInterval(()=>{if(!saving&&!document.hidden&&!document.querySelector('dialog[open]'))poll()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!saving)poll()});
+function poll(){
+  // não recarrega enquanto a pessoa está digitando ou escolhendo algo
+  const a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+  load(true);
+}
+</script>
+</body>
+</html>
