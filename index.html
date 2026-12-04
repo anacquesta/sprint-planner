@@ -88,13 +88,13 @@ dialog .actions{display:flex;gap:8px;justify-content:flex-end}
 
 <dialog id="dlgSprint">
   <form method="dialog" id="fSprint">
-    <h2>Nova sprint</h2>
+    <h2 id="dsTitle">Nova sprint</h2>
     <div><label for="sName">Nome da sprint</label><input id="sName" required placeholder="Sprint 42"></div>
     <div class="row">
-      <div><label for="sStart">Início</label><input id="sStart" type="date" required></div>
-      <div><label for="sEnd">Fim</label><input id="sEnd" type="date" required></div>
+      <div><label for="sStart">Início</label><input id="sStart" class="dt" required inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off"></div>
+      <div><label for="sEnd">Fim</label><input id="sEnd" class="dt" required inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off"></div>
     </div>
-    <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary">Criar sprint</button></div>
+    <div class="actions"><button type="button" data-close>Cancelar</button><button class="primary" id="dsOk">Criar sprint</button></div>
   </form>
 </dialog>
 
@@ -113,6 +113,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,9);
 const fmt=n=>(Math.round(n*100)/100).toString().replace('.',',');
 const fdate=d=>d?d.split('-').reverse().join('/'):'';
+const maskBR=el=>{let v=el.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);el.value=v};
+const toISO=t=>{const m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;const[,d,mo,y]=m,dt=new Date(+y,+mo-1,+d);
+  return(dt.getFullYear()==+y&&dt.getMonth()==+mo-1&&dt.getDate()==+d)?`${y}-${mo}-${d}`:null};
+let editingSprint=false;
 const safeUrl=u=>/^https?:\/\//i.test(u)?u:'';
 
 let sprints=[],cur=localStorage.getItem('sp-cur')||'',drafts=[],openDevs=new Set(),saving=false;
@@ -173,7 +177,7 @@ function renderApp(){
   app.innerHTML=`
   <section class="panel">
     <div class="sec-head"><div><h2>${esc(sp.name)}</h2><span class="muted">${fdate(sp.start)} a ${fdate(sp.end)}</span></div>
-      <button class="ghost" data-act="delSprint" title="Excluir sprint">Excluir sprint</button></div>
+      <span><button class="ghost" data-act="editSprint">Editar sprint</button><button class="ghost" data-act="delSprint">Excluir sprint</button></span></div>
     <div class="bar ${usedAll>total?'bad':''}"><i style="width:${total?Math.min(100,usedAll/total*100):0}%"></i></div>
     <div class="stats">
       <div class="stat"><b>${fmt(total)}h</b><span>Total da sprint</span></div>
@@ -272,6 +276,10 @@ document.addEventListener('click',e=>{
     if(h>=0){t.hours=h;save()}
   }
   else if(act==='delTask'){sp.tasks=sp.tasks.filter(t=>t.id!==id);save()}
+  else if(act==='editSprint'){
+    editingSprint=true;$('#dsTitle').textContent='Editar sprint';$('#dsOk').textContent='Salvar';
+    $('#sName').value=sp.name;$('#sStart').value=fdate(sp.start);$('#sEnd').value=fdate(sp.end);$('#dlgSprint').showModal();
+  }
   else if(act==='delSprint'){
     if(!confirm(`Excluir a sprint "${sp.name}" e todos os dados dela? Isso vale para todos os devs.`))return;
     saving=true;api('DELETE',null,'?id='+encodeURIComponent(sp.id)).then(d=>{sprints=d.sprints;cur=sprints[0]?.id||'';localStorage.setItem('sp-cur',cur)}).catch(er=>status(er.message,true)).finally(()=>{saving=false;renderAll()});
@@ -279,6 +287,7 @@ document.addEventListener('click',e=>{
 });
 
 document.addEventListener('input',e=>{
+  if(e.target.classList.contains('dt')){maskBR(e.target);return}
   const el=e.target,row=el.closest('.draft');if(!row||!el.dataset.f)return;
   drafts.find(d=>d.id===row.dataset.id)[el.dataset.f]=el.value;
 });
@@ -289,12 +298,18 @@ document.addEventListener('toggle',e=>{
 },true);
 
 $('#sprintSel').onchange=e=>{cur=e.target.value;localStorage.setItem('sp-cur',cur);drafts=[];renderAll()};
-$('#newSprint').onclick=()=>{$('#fSprint').reset();$('#dlgSprint').showModal()};
+$('#newSprint').onclick=()=>{
+  editingSprint=false;$('#fSprint').reset();$('#dsTitle').textContent='Nova sprint';$('#dsOk').textContent='Criar sprint';$('#dlgSprint').showModal();
+};
 $('#fSprint').onsubmit=e=>{
   e.preventDefault();
-  const s={id:uid(),name:$('#sName').value.trim(),start:$('#sStart').value,end:$('#sEnd').value,devs:[],tasks:[]};
-  if(s.end<s.start){alert('A data de fim deve ser após o início.');return}
-  sprints.push(s);cur=s.id;localStorage.setItem('sp-cur',cur);drafts=[];$('#dlgSprint').close();save();
+  const start=toISO($('#sStart').value),end=toISO($('#sEnd').value);
+  if(!start||!end){alert('Informe datas válidas no formato dd/mm/aaaa.');return}
+  if(end<start){alert('A data de fim deve ser igual ou posterior à de início.');return}
+  const name=$('#sName').value.trim();
+  if(editingSprint){const sp=cs();sp.name=name;sp.start=start;sp.end=end}
+  else{const n={id:uid(),name,start,end,devs:[],tasks:[]};sprints.push(n);cur=n.id;localStorage.setItem('sp-cur',cur);drafts=[]}
+  $('#dlgSprint').close();save();
 };
 $('#fDev').onsubmit=e=>{
   e.preventDefault();
